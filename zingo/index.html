@@ -705,7 +705,7 @@
   const DEFAULT_FIREBASE_CONFIG = {
     apiKey: "",
     authDomain: "",
-    databaseURL: "",
+    databaseURL: "https://chinesezingo-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "",
     storageBucket: "",
     messagingSenderId: "",
@@ -970,9 +970,12 @@
 
   window.__fbLoaded = function () {
     if (FB.tried) return;
-    FB.tried = true;
     const cfg = resolveConfig();
     if (!cfg) { setConnUI(); return; }
+    // firebase-app-compat과 firebase-database-compat이 따로 로드되므로
+    // database가 준비되기 전에 불린 경우엔 기다렸다가 다음 onload에서 다시 시도한다.
+    if (typeof firebase === 'undefined' || !firebase.database) return;
+    FB.tried = true;
     initFirebase(cfg);
   };
 
@@ -985,6 +988,10 @@
       FB.ready = true;
       S.online = true;
       FB.db.ref('.info/serverTimeOffset').on('value', function (s) { FB.offset = s.val() || 0; });
+      FB.db.ref('.info/connected').on('value', function (s) {
+        const v = s.val();
+        if (v === true || v === false) { S.online = v; setConnUI(); }
+      });
       setConnUI();
       watchGroupCounts();
       return true;
